@@ -6,6 +6,18 @@ from rouge import FilesRouge, Rouge
 
 
 class WhitespaceTest(TestCase):
+    def test_missing_final_newline_preserves_last_token(self):
+        with tempfile.TemporaryDirectory() as directory:
+            hyp = os.path.join(directory, 'hyp')
+            ref = os.path.join(directory, 'ref')
+            with open(hyp, 'w') as stream:
+                stream.write('the cat')
+            with open(ref, 'w') as stream:
+                stream.write('the cat\n')
+            expected = Rouge().get_scores('the cat', 'the cat')
+            for paths in [(hyp, ref), (ref, hyp)]:
+                self.assertEqual(FilesRouge().get_scores(*paths), expected)
+
     def test_padding_does_not_change_scores(self):
         for exclusive in (True, False):
             for avg in (True, False):
