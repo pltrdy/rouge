@@ -38,10 +38,10 @@ class FilesRouge:
         self._check_files(hyp_path, ref_path)
 
         with io.open(hyp_path, encoding="utf-8", mode="r") as hyp_file:
-            hyps = [line[:-1] for line in hyp_file]
+            hyps = [line.rstrip("\n") for line in hyp_file]
 
         with io.open(ref_path, encoding="utf-8", mode="r") as ref_file:
-            refs = [line[:-1] for line in ref_file]
+            refs = [line.rstrip("\n") for line in ref_file]
 
         return self.rouge.get_scores(hyps, refs, avg=avg,
                                      ignore_empty=ignore_empty)
