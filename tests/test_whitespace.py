@@ -39,6 +39,24 @@ class WhitespaceTest(TestCase):
                                   avg=avg, ignore_empty=True),
                 scorer.get_scores('cat dog', 'cat dog', avg=avg))
 
+    def test_ignore_empty_rejects_unpaired_inputs(self):
+        scorer = Rouge()
+        for avg in (True, False):
+            for hyps, refs in [(['cat dog'], ['cat dog', 'bird']),
+                               (['cat dog', 'bird'], ['cat dog']),
+                               (['.'], []),
+                               (iter(['cat dog']), iter(['cat dog', 'bird']))]:
+                with self.subTest(avg=avg, hyps=hyps, refs=refs):
+                    with self.assertRaisesRegex(ValueError, 'same length'):
+                        scorer.get_scores(hyps, refs, avg=avg, ignore_empty=True)
+
+    def test_ignore_empty_keeps_aligned_iterators(self):
+        scorer = Rouge()
+        self.assertEqual(
+            scorer.get_scores(iter(['', 'cat dog']), iter(['bird', 'cat dog']),
+                              ignore_empty=True),
+            scorer.get_scores('cat dog', 'cat dog'))
+
     def test_ignore_empty_without_remaining_pairs(self):
         scorer = Rouge()
         self.assertEqual(scorer.get_scores(' . . ', ' ', ignore_empty=True), [])
