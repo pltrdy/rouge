@@ -36,3 +36,9 @@ class BasicTest(TestCase):
         expected_scores = [d['scores'] for d in data]
         scores = self.files_rouge.get_scores(self.hyp_path, self.ref_path)
         self.assertEqual(expected_scores, scores)
+
+    def test_raw_results_avg(self):
+        scorer = rouge.Rouge(raw_results=True)
+        scores = scorer.get_scores(["a b", "c"], ["a b c", "c d"], avg=True)
+        self.assertEqual(scores["rouge-1"],
+                         {"hyp": 1.5, "ref": 2.5, "overlap": 1.5})

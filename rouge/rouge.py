@@ -149,7 +149,11 @@ class Rouge:
 
             for m in self.metrics:
                 fn = Rouge.AVAILABLE_METRICS[m]
-                sc = fn(hyp, ref, exclusive=self.exclusive)
+                sc = fn(
+                    hyp,
+                    ref,
+                    raw_results=self.raw_results,
+                    exclusive=self.exclusive)
                 scores[m] = {s: scores[m][s] + sc[s] for s in self.stats}
 
             if self.return_lengths:
