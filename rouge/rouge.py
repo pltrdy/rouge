@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import
 import six
+from six.moves import zip_longest
 import rouge.rouge_score as rouge_score
 import io
 import os
@@ -94,10 +95,15 @@ class Rouge:
 
         if ignore_empty:
             # Ignore pairs without content after sentence splitting.
-            hyps_and_refs = zip(hyps, refs)
-            hyps_and_refs = [_ for _ in hyps_and_refs
-                             if _[0].replace(".", " ").strip()
-                             and _[1].replace(".", " ").strip()]
+            missing = object()
+            hyps_and_refs = []
+            for hyp, ref in zip_longest(hyps, refs, fillvalue=missing):
+                if hyp is missing or ref is missing:
+                    raise ValueError(
+                        "Hypotheses and references must have the same length.")
+                if (hyp.replace(".", " ").strip()
+                        and ref.replace(".", " ").strip()):
+                    hyps_and_refs.append((hyp, ref))
             if not hyps_and_refs:
                 if avg:
                     raise ValueError("No non-empty hypothesis/reference pairs.")
