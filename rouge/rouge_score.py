@@ -28,6 +28,7 @@ from __future__ import absolute_import
 from __future__ import division, print_function, unicode_literals
 import itertools
 
+from collections import Counter
 from copy import deepcopy
 
 
@@ -334,6 +335,48 @@ def _union_lcs(evaluated_sentences, reference_sentence,
     return new_lcs_count, lcs_union
 
 
+def _lcs_positions(x, y):
+    """
+    Returns the positions in x of the words of the LCS of x and y.
+    """
+    table = _lcs(x, y)
+    positions = []
+    i, j = len(x), len(y)
+    while i > 0 and j > 0:
+        if x[i - 1] == y[j - 1]:
+            i -= 1
+            j -= 1
+            positions.append(i)
+        elif table[i - 1, j] >= table[i, j - 1]:
+            i -= 1
+        else:
+            j -= 1
+    return positions
+
+
+def _count_union_lcs(evaluated_sentences, reference_sentences):
+    """
+    Returns SUM(1, u)[LCS<union>(r_i,C)] when repeated words are counted.
+
+    Each position in a reference sentence counts once, no matter how many
+    evaluated sentences match it. A word counts at most as often as it occurs
+    in the evaluated sentences.
+    """
+    evaluated_words = [_split_into_words([_]) for _ in evaluated_sentences]
+    remaining = Counter(itertools.chain(*evaluated_words))
+    count = 0
+    for ref_s in reference_sentences:
+        ref_words = _split_into_words([ref_s])
+        union = set()
+        for words in evaluated_words:
+            union.update(_lcs_positions(ref_words, words))
+        for i in union:
+            if remaining[ref_words[i]] > 0:
+                remaining[ref_words[i]] -= 1
+                count += 1
+    return count
+
+
 def rouge_l_summary_level(
         evaluated_sentences, reference_sentences, raw_results=False, exclusive=True, **_):
     """
@@ -379,16 +422,18 @@ def rouge_l_summary_level(
             exclusive=exclusive))
 
     # print("m,n %d %d" % (m, n))
-    union_lcs_sum_across_all_references = 0
-    union = Ngrams(exclusive=exclusive)
-    for ref_s in reference_sentences:
-        lcs_count, union = _union_lcs(evaluated_sentences,
-                                      ref_s,
-                                      prev_union=union,
-                                      exclusive=exclusive)
-        union_lcs_sum_across_all_references += lcs_count
+    if exclusive:
+        llcs = 0
+        union = Ngrams(exclusive=exclusive)
+        for ref_s in reference_sentences:
+            lcs_count, union = _union_lcs(evaluated_sentences,
+                                          ref_s,
+                                          prev_union=union,
+                                          exclusive=exclusive)
+            llcs += lcs_count
+    else:
+        llcs = _count_union_lcs(evaluated_sentences, reference_sentences)
 
-    llcs = union_lcs_sum_across_all_references
     r_lcs = llcs / m
     p_lcs = llcs / n
 
