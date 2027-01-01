@@ -28,6 +28,7 @@ from __future__ import absolute_import
 from __future__ import division, print_function, unicode_literals
 import itertools
 
+from collections import Counter
 from copy import deepcopy
 
 
@@ -58,16 +59,12 @@ class Ngrams(object):
             inter_set = self._ngrams.intersection(o._ngrams)
             return Ngrams(inter_set, exclusive=True)
         else:
-            other_list = deepcopy(o._ngrams)
+            remaining = Counter(o._ngrams)
             inter_list = []
-
             for e in self._ngrams:
-                try:
-                    i = other_list.index(e)
-                except ValueError:
-                    continue
-                other_list.pop(i)
-                inter_list.append(e)
+                if remaining[e] > 0:
+                    inter_list.append(e)
+                    remaining[e] -= 1
             return Ngrams(inter_list, exclusive=False)
 
     def union(self, *ngrams):
